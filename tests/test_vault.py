@@ -71,7 +71,7 @@ class VaultTests(unittest.TestCase):
     def test_folder_never_overwrites(self):
         root,_=self.make_folder(); (root/'notes.txt.cvault').write_bytes(b'keep')
         done,errors=encrypt_folder(root,PW)
-        self.assertEqual(done,3); self.assertEqual(len(errors),1); self.assertEqual((root/'notes.txt').read_bytes(),b'hello')
+        self.assertEqual(done,3); self.assertEqual(len(errors),1); self.assertIn("already exists",errors[0]); self.assertEqual((root/'notes.txt').read_bytes(),b'hello')
     def test_folder_rejects_home_and_file(self):
         root,_=self.make_folder()
         with mock.patch.object(Path,'home',return_value=root):  # never touch the real home folder

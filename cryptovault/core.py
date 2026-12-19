@@ -128,11 +128,17 @@ def _each_file(folder, encrypted, action):
     return done, errors
 
 
+def _skip_if_exists(out):
+    if os.path.lexists(out):
+        raise VaultError(f'skipped, {out.name} already exists (delete or move it, then run again)')
+
+
 def encrypt_folder(folder, password):
     """Encrypt every file in place: name.ext -> name.ext.cvault, original removed."""
     if len(password) < 12:
         raise VaultError('Use at least 12 characters; a long unique passphrase is better.')
     def act(p):
+        _skip_if_exists(p.with_name(p.name + '.cvault'))
         encrypt_file(p, p.with_name(p.name + '.cvault'), password)
         p.unlink()  # only after the encrypted copy is fully written and fsynced
     return _each_file(folder, False, act)
@@ -141,6 +147,7 @@ def encrypt_folder(folder, password):
 def decrypt_folder(folder, password):
     """Decrypt every .cvault file in place, restoring the original names."""
     def act(p):
+        _skip_if_exists(p.with_suffix(''))
         decrypt_file(p, p.with_suffix(''), password)
         p.unlink()
     return _each_file(folder, True, act)

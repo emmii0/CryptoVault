@@ -164,7 +164,7 @@ class App:
             try:
                 if folder:
                     done,errors=({'Encrypt':encrypt_folder,'Decrypt':decrypt_folder,'Verify':verify_folder}[mode])(src,pw)
-                    msg=f'{mode} finished • {done} file(s) succeeded in {src}.'+(f'\n{len(errors)} failed:\n'+'\n'.join(errors[:8])+('\n...' if len(errors)>8 else '') if errors else '')
+                    msg=f'{mode} finished • {done} file(s) succeeded, {len(errors)} skipped/failed.'+(''.join('\n• '+e for e in errors[:3])+(f'\n• ...and {len(errors)-3} more' if len(errors)>3 else '') if errors else '')
                     self.queue.put((mode,not errors,msg)); return
                 size=verify_file(src,pw) if mode=='Verify' else (encrypt_file if mode=='Encrypt' else decrypt_file)(src,dst,pw)
                 self.queue.put((mode,True,f'{mode} successful • {size:,} original bytes. '+('Authentication valid; no file created.' if mode=='Verify' else 'Saved: '+dst)))
