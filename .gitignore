@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+data/
+*.cvault
+# personal test files, not part of the project
+restored_*
+Secret.txt
+dem.txt
+eimran.txt
+testingword.docx

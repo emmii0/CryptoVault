@@ -1,0 +1,20 @@
+test_empty_file (test_vault.VaultTests.test_empty_file) ... ok
+test_history (test_vault.VaultTests.test_history) ... ok
+test_invalid_format (test_vault.VaultTests.test_invalid_format) ... ok
+test_large_file_rejected (test_vault.VaultTests.test_large_file_rejected) ... ok
+test_no_overwrite (test_vault.VaultTests.test_no_overwrite) ... ok
+test_random_salt_nonce (test_vault.VaultTests.test_random_salt_nonce) ... ok
+test_round_trip (test_vault.VaultTests.test_round_trip) ... ok
+test_same_path (test_vault.VaultTests.test_same_path) ... ok
+test_short_password (test_vault.VaultTests.test_short_password) ... ok
+test_tampered_ciphertext (test_vault.VaultTests.test_tampered_ciphertext) ... ok
+test_tampered_header (test_vault.VaultTests.test_tampered_header) ... ok
+test_verify_only (test_vault.VaultTests.test_verify_only) ... ok
+test_wrong_password (test_vault.VaultTests.test_wrong_password) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 4.555s
+
+OK
+
+GUI smoke test passed: encrypt, decrypt, wrong password, verify, history and theme switching.
