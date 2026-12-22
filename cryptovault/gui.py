@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, font
 from pathlib import Path
 from queue import Queue, Empty
 from threading import Thread
@@ -9,9 +9,10 @@ from .storage import History
 class App:
     def __init__(self, root, db_path=None):
         self.root = root
-        root.title('CryptoVault | Secure file laboratory')
-        root.geometry('1060x750')
-        root.minsize(850, 690)
+        root.title('CryptoVault')
+        self.scale = root.winfo_fpixels('1i') / 96  # pixel sizes below are written for 100% display scaling
+        root.geometry(f'{self.px(940)}x{self.px(630)}')
+        root.minsize(self.px(820), self.px(600))
         self.history = History(db_path or Path(__file__).resolve().parents[1] / 'data' / 'activity.db')
         self.mode = tk.StringVar(value='Encrypt')
         self.target = tk.StringVar(value='File')
@@ -24,6 +25,7 @@ class App:
         self.theme = tk.StringVar(value='Dark')
         self.status = tk.StringVar(value='Ready. Choose a file you own or have permission to protect.')
         self.hint = tk.StringVar(value='Enter a unique passphrase.')
+        self.note = tk.StringVar()
         self.busy = False
         self.queue = Queue()
         self.style = ttk.Style(root)
@@ -38,86 +40,98 @@ class App:
         self.mode_changed()
         self.root.after(100, self.poll)
 
+    def px(self, n):
+        return round(n * self.scale)
+
     def apply_theme(self):
         dark = self.theme.get() == 'Dark'
-        bg, panel, text, muted, field = ('#10182c','#1d2942','#f0f4ff','#aab8cf','#263551') if dark else ('#eef2f9','#ffffff','#182640','#536580','#ffffff')
+        bg, panel, border, text, muted, accent, hover, ok, bad = (
+            ('#1b1f27','#252b35','#3d4654','#e6e9ee','#a3adba','#2f6cab','#3a7cc0','#7cc49a','#f0918c') if dark else
+            ('#f4f5f7','#ffffff','#c5cbd4','#1f2733','#586271','#1f5f9f','#184d82','#1d6b40','#b3261e'))
+        family = font.nametofont('TkDefaultFont').actual('family')
+        px = self.px
         self.root.configure(bg=bg)
         s = self.style
-        s.configure('.', background=bg, foreground=text, font=('TkDefaultFont', 10))
-        s.configure('TFrame', background=bg)
+        s.configure('.', background=bg, foreground=text, font=(family, 10), bordercolor=border, lightcolor=panel, darkcolor=panel,
+                    troughcolor=panel, selectbackground=accent, selectforeground='white', focuscolor=text)
         s.configure('Panel.TFrame', background=panel)
-        s.configure('TLabel', background=bg, foreground=text)
-        s.configure('Panel.TLabel', background=panel, foreground=text)
-        s.configure('Muted.TLabel', background=bg, foreground=muted)
-        s.configure('Title.TLabel', font=('TkDefaultFont', 25, 'bold'), foreground=text)
-        s.configure('Metric.TLabel', background=panel, foreground='#8d86ff' if dark else '#5346b8', font=('TkDefaultFont',22,'bold'))
-        s.configure('TButton', padding=8, background=panel, foreground=text)
-        s.map('TButton', background=[('active', '#425475')], foreground=[('active', '#ffffff')])
-        s.configure('Accent.TButton', background='#6458d9', foreground='white', padding=10, font=('TkDefaultFont', 11, 'bold'))
-        s.map('Accent.TButton', background=[('active','#5145bc'),('disabled','#646b80')])
-        s.configure('TEntry', fieldbackground=field, foreground=text, insertcolor=text, padding=6)
-        s.map('TEntry', fieldbackground=[('disabled',bg),('readonly',field)], foreground=[('disabled',muted),('readonly',text)])
-        s.configure('TCheckbutton', background=bg, foreground=text)
-        s.configure('TRadiobutton', background=bg, foreground=text)
+        s.configure('Panel.TLabel', background=panel, foreground=muted)
+        s.configure('Muted.TLabel', foreground=muted)
+        s.configure('Ok.TLabel', foreground=ok)
+        s.configure('Bad.TLabel', foreground=bad)
+        s.configure('Title.TLabel', font=(family, 18, 'bold'))
+        s.configure('Heading.TLabel', font=(family, 13, 'bold'))
+        s.configure('Metric.TLabel', background=panel, font=(family, 14, 'bold'))
+        s.configure('TButton', padding=(px(12),px(5)), background=panel, foreground=text)
+        s.map('TButton', background=[('disabled',bg),('active',border)], foreground=[('disabled',muted)], lightcolor=[], darkcolor=[], bordercolor=[])
+        s.configure('Accent.TButton', background=accent, foreground='white', bordercolor=accent, lightcolor=accent, darkcolor=accent, focuscolor='white', padding=(px(22),px(7)), font=(family, 10, 'bold'))
+        s.map('Accent.TButton', background=[('disabled',panel),('active',hover)], foreground=[('disabled',muted)])
+        s.configure('TEntry', fieldbackground=panel, foreground=text, insertcolor=text, padding=px(6))
+        s.map('TEntry', fieldbackground=[('disabled',bg)], foreground=[('disabled',muted)], bordercolor=[('focus',accent)], lightcolor=[('focus',accent)], darkcolor=[('focus',accent)])
         for name in ('TCheckbutton','TRadiobutton'):
-            s.map(name, background=[('active',bg)], foreground=[('active',text)])
-        s.configure('TNotebook', background=bg, borderwidth=0)
-        s.configure('TNotebook.Tab', background=panel, foreground=text, padding=(15,8))
-        s.map('TNotebook.Tab', background=[('selected','#6458d9')], foreground=[('selected','white')])
-        s.configure('Treeview', background=panel, fieldbackground=panel, foreground=text, rowheight=28)
-        s.configure('Treeview.Heading', background=field, foreground=text, padding=7)
-        s.map('Treeview', background=[('selected','#6458d9')], foreground=[('selected','white')])
-        s.configure('Horizontal.TProgressbar', background='#6458d9', troughcolor=field)
+            s.configure(name, indicatorsize=px(12), indicatorbackground=panel, indicatorforeground=text, upperbordercolor=muted, lowerbordercolor=muted, indicatormargin=(0,0,px(6),0))
+            s.map(name, background=[('active',bg)], foreground=[('disabled',muted)], indicatorbackground=[('disabled',bg)], indicatorforeground=[('selected',hover)])
+        s.configure('TNotebook', tabmargins=0)
+        s.configure('TNotebook.Tab', background=bg, foreground=muted, padding=(px(14),px(6)), lightcolor=bg, darkcolor=bg)
+        s.map('TNotebook.Tab', background=[('selected',panel)], foreground=[('selected',text),('active',text)], lightcolor=[('selected',panel)], padding=[], expand=[])
+        s.configure('Treeview', background=panel, fieldbackground=panel, foreground=text, rowheight=px(26))
+        s.configure('Treeview.Heading', background=bg, foreground=muted, padding=px(6))
+        s.map('Treeview.Heading', background=[('active',panel)])
+        s.map('Treeview', background=[('selected',accent)], foreground=[('selected','white')])
+        s.configure('Vertical.TScrollbar', background=panel, troughcolor=bg, arrowcolor=muted, arrowsize=px(13))
+        s.map('Vertical.TScrollbar', background=[('disabled',bg),('active',border)])
+        s.configure('Horizontal.TProgressbar', background=accent, troughcolor=border, lightcolor=accent, darkcolor=accent, thickness=px(6))
 
     def build(self):
-        shell = ttk.Frame(self.root, padding=22); shell.pack(fill='both', expand=True)
-        top = ttk.Frame(shell); top.pack(fill='x')
-        ttk.Label(top,text='CRYPTOVAULT',style='Title.TLabel').pack(side='left')
+        px=self.px
+        shell=ttk.Frame(self.root,padding=px(18)); shell.pack(fill='both',expand=True)
+        top=ttk.Frame(shell); top.pack(fill='x',pady=(0,px(12)))
+        ttk.Label(top,text='CryptoVault',style='Title.TLabel').pack(side='left')
         ttk.Button(top,text='Switch theme',command=self.toggle_theme).pack(side='right')
-        ttk.Label(shell,text='FILE SECURITY LAB   /   AES-256-GCM   /   Eesha Imran • SP24-BCS-095',style='Muted.TLabel').pack(anchor='w',pady=(0,14))
-        metrics=ttk.Frame(shell); metrics.pack(fill='x',pady=(0,14))
+        metrics=ttk.Frame(shell,style='Panel.TFrame',padding=(px(14),px(8))); metrics.pack(fill='x',pady=(0,px(14)))
         self.metrics=[]
-        for i,label in enumerate(('Successful encryptions','Successful decryptions','Integrity checks','Failed operations')):
+        for i,label in enumerate(('Encryptions','Decryptions','Integrity checks','Failed operations')):
             metrics.columnconfigure(i,weight=1,uniform='metric')
-            panel=ttk.Frame(metrics,style='Panel.TFrame',padding=12); panel.grid(row=0,column=i,sticky='nsew',padx=(0,8) if i<3 else 0)
-            ttk.Label(panel,text=label,style='Panel.TLabel').pack(anchor='w')
-            m=ttk.Label(panel,text='0',style='Metric.TLabel'); m.pack(anchor='w'); self.metrics.append(m)
+            cell=ttk.Frame(metrics,style='Panel.TFrame'); cell.grid(row=0,column=i,sticky='w')
+            m=ttk.Label(cell,text='0',style='Metric.TLabel'); m.pack(side='left',padx=(0,px(8))); self.metrics.append(m)
+            ttk.Label(cell,text=label,style='Panel.TLabel').pack(side='left')
         tabs=ttk.Notebook(shell); tabs.pack(fill='both',expand=True)
-        work=ttk.Frame(tabs,padding=16); hist=ttk.Frame(tabs,padding=12); about=ttk.Frame(tabs,padding=18)
-        tabs.add(work,text='File operations'); tabs.add(hist,text='Activity history'); tabs.add(about,text='About & security')
-        work.columnconfigure(1,weight=1)
-        modes=ttk.Frame(work); modes.grid(row=0,column=0,columnspan=3,sticky='w',pady=(0,12))
+        work,hist,about=(ttk.Frame(tabs,padding=px(16)) for _ in range(3))
+        tabs.add(work,text='Files and folders'); tabs.add(hist,text='Activity history'); tabs.add(about,text='About')
+        work.columnconfigure(0,minsize=px(118)); work.columnconfigure(1,weight=1)
+        modes=ttk.Frame(work); modes.grid(row=0,column=0,columnspan=3,sticky='w',pady=(0,px(10)))
         self.controls=[]
         for mode in ('Encrypt','Decrypt','Verify'):
-            b=ttk.Radiobutton(modes,text=mode,variable=self.mode,value=mode); b.pack(side='left',padx=(0,18)); self.controls.append(b)
-        ttk.Label(modes,text='|   Target:',style='Muted.TLabel').pack(side='left',padx=(0,12))
+            b=ttk.Radiobutton(modes,text=mode,variable=self.mode,value=mode); b.pack(side='left',padx=(0,px(16))); self.controls.append(b)
+        ttk.Label(modes,text='Apply to',style='Muted.TLabel').pack(side='left',padx=(px(24),px(12)))
         for target in ('File','Folder'):
-            b=ttk.Radiobutton(modes,text=target,variable=self.target,value=target); b.pack(side='left',padx=(0,18)); self.controls.append(b)
-        ttk.Label(work,textvariable=self.in_label).grid(row=1,column=0,sticky='w',pady=6)
-        self.input_entry=ttk.Entry(work,textvariable=self.source); self.input_entry.grid(row=1,column=1,sticky='ew',padx=10); self.controls.append(self.input_entry)
-        b=ttk.Button(work,text='Browse',command=self.browse); b.grid(row=1,column=2,sticky='ew'); self.controls.append(b)
-        ttk.Label(work,text='Output file').grid(row=2,column=0,sticky='w',pady=6)
-        self.out_entry=ttk.Entry(work,textvariable=self.destination); self.out_entry.grid(row=2,column=1,sticky='ew',padx=10)
-        self.out_button=ttk.Button(work,text='Save as',command=self.save_as); self.out_button.grid(row=2,column=2,sticky='ew')
-        ttk.Label(work,text='Password').grid(row=3,column=0,sticky='w',pady=6)
-        self.pass_entry=ttk.Entry(work,textvariable=self.password,show='*'); self.pass_entry.grid(row=3,column=1,sticky='ew',padx=10); self.controls.append(self.pass_entry)
-        show=ttk.Checkbutton(work,text='Show',variable=self.show,command=self.toggle_password); show.grid(row=3,column=2,sticky='w'); self.controls.append(show)
-        ttk.Label(work,text='Confirm password').grid(row=4,column=0,sticky='w',pady=6)
-        self.confirm_entry=ttk.Entry(work,textvariable=self.confirm,show='*'); self.confirm_entry.grid(row=4,column=1,sticky='ew',padx=10)
-        self.strength=ttk.Progressbar(work,maximum=100); self.strength.grid(row=5,column=1,sticky='ew',padx=10,pady=(10,2))
-        ttk.Label(work,textvariable=self.hint,style='Muted.TLabel',wraplength=600).grid(row=6,column=1,columnspan=2,sticky='w',padx=10,pady=(0,12))
-        self.action=ttk.Button(work,text='Encrypt file',style='Accent.TButton',command=self.start); self.action.grid(row=7,column=1,sticky='ew',padx=10,pady=4)
-        self.progress=ttk.Progressbar(work,mode='indeterminate'); self.progress.grid(row=8,column=1,sticky='ew',padx=10,pady=5)
-        ttk.Label(work,textvariable=self.status,wraplength=750,justify='left').grid(row=9,column=0,columnspan=3,sticky='w',pady=8)
-        ttk.Label(work,text='File mode keeps the original and writes a separate output. Folder mode works IN PLACE: every file becomes name.cvault\n(or back again) and the originals are removed. Any file type works; maximum 64 MiB per file. There is no password recovery.',style='Muted.TLabel',wraplength=780).grid(row=10,column=0,columnspan=3,sticky='w',pady=6)
+            b=ttk.Radiobutton(modes,text=target,variable=self.target,value=target); b.pack(side='left',padx=(0,px(16))); self.controls.append(b)
+        def row(n,label,entry,side=None):
+            lab=ttk.Label(work,**label); lab.grid(row=n,column=0,sticky='w',pady=px(4)); entry.grid(row=n,column=1,sticky='ew',padx=px(10),pady=px(4))
+            if side: side.grid(row=n,column=2,sticky='ew',pady=px(4))
+            return [w for w in (lab,entry,side) if w]
+        self.input_entry=ttk.Entry(work,textvariable=self.source); b=ttk.Button(work,text='Browse',command=self.browse)
+        row(1,{'textvariable':self.in_label},self.input_entry,b); self.controls+=[self.input_entry,b]
+        self.out_entry=ttk.Entry(work,textvariable=self.destination); self.out_button=ttk.Button(work,text='Save as',command=self.save_as)
+        self.out_row=row(2,{'text':'Output file'},self.out_entry,self.out_button)
+        self.pass_entry=ttk.Entry(work,textvariable=self.password,show='*'); show=ttk.Checkbutton(work,text='Show',variable=self.show,command=self.toggle_password)
+        row(3,{'text':'Password'},self.pass_entry,show); self.controls+=[self.pass_entry,show]
+        self.confirm_entry=ttk.Entry(work,textvariable=self.confirm,show='*')
+        self.strength=ttk.Progressbar(work,maximum=100); self.strength.grid(row=5,column=1,sticky='ew',padx=px(10),pady=(px(6),0))
+        self.encrypt_row=row(4,{'text':'Confirm password'},self.confirm_entry)+[self.strength]
+        ttk.Label(work,textvariable=self.hint,style='Muted.TLabel').grid(row=6,column=1,columnspan=2,sticky='w',padx=px(10),pady=(px(2),px(8)))
+        self.action=ttk.Button(work,text='Encrypt file',style='Accent.TButton',command=self.start); self.action.grid(row=7,column=1,sticky='w',padx=px(10),pady=px(4))
+        self.progress=ttk.Progressbar(work,mode='indeterminate'); self.progress.grid(row=8,column=1,sticky='ew',padx=px(10),pady=px(4)); self.progress.grid_remove()
+        self.status_label=ttk.Label(work,textvariable=self.status,wraplength=px(730),justify='left'); self.status_label.grid(row=9,column=0,columnspan=3,sticky='w',pady=px(6))
+        ttk.Label(work,textvariable=self.note,style='Muted.TLabel',wraplength=px(730),justify='left').grid(row=10,column=0,columnspan=3,sticky='w')
         self.tree=ttk.Treeview(hist,columns=('time','op','status'),show='headings')
         for key,label,w in [('time','Time (UTC)',300),('op','Operation',160),('status','Result',160)]:
-            self.tree.heading(key,text=label); self.tree.column(key,width=w,anchor='w')
+            self.tree.heading(key,text=label,anchor='w'); self.tree.column(key,width=px(w),anchor='w')
+        self.clear_button=ttk.Button(hist,text='Clear activity history',command=self.clear_history); self.clear_button.pack(side='bottom',anchor='w',pady=(px(10),0))
         scroll=ttk.Scrollbar(hist,orient='vertical',command=self.tree.yview); self.tree.configure(yscrollcommand=scroll.set)
         scroll.pack(side='right',fill='y'); self.tree.pack(fill='both',expand=True)
-        self.clear_button=ttk.Button(hist,text='Clear activity history',command=self.clear_history); self.clear_button.pack(anchor='w',pady=8)
-        ttk.Label(about,text='How CryptoVault protects files',font=('TkDefaultFont',17,'bold')).pack(anchor='w',pady=(0,14))
-        ttk.Label(about,text='1. A fresh 16-byte salt and scrypt derive a 256-bit key.\n\n2. AES-GCM encrypts with a fresh 12-byte nonce and a 16-byte tag.\n\n3. Decryption authenticates the entire file before saving any plaintext.\n\n4. Verify checks authenticity without creating an output file.\n\n4b. Folder mode applies the same per-file encryption to every file in a folder and its subfolders, in place.\n\n5. SQLite records only operation, UTC time and success/failure.\n\nThis is an educational application, not audited production software.\nIt does not protect against a compromised device, weak passwords or exposed originals.',wraplength=780,justify='left').pack(anchor='w')
+        ttk.Label(about,text='How CryptoVault protects files',style='Heading.TLabel').pack(anchor='w',pady=(0,px(10)))
+        ttk.Label(about,text='1. A fresh 16-byte salt and scrypt derive a 256-bit key from your password.\n\n2. AES-256-GCM encrypts with a fresh 12-byte nonce and a 16-byte tag.\n\n3. Decryption authenticates the entire file before saving any plaintext.\n\n4. Verify checks authenticity without creating an output file.\n\n5. Folder mode applies the same encryption to every file in a folder and its subfolders, in place.\n\n6. The activity history records only operation, UTC time and success or failure.\n\nThis is an educational application, not audited production software. It does not protect against a compromised device, weak passwords or exposed originals.',wraplength=px(730),justify='left').pack(anchor='w')
 
     def toggle_theme(self):
         self.theme.set('Light' if self.theme.get()=='Dark' else 'Dark'); self.apply_theme()
@@ -131,6 +145,13 @@ class App:
     def target_changed(self,*_):
         self.in_label.set('Input '+self.target.get().lower()); self.source.set(''); self.mode_changed()
     def update_states(self):
+        mode,folder=self.mode.get(),self.folder()
+        for widgets,visible in ((self.out_row,mode!='Verify' and not folder),(self.encrypt_row,mode=='Encrypt')):
+            for w in widgets: w.grid() if visible else w.grid_remove()
+        self.note.set(('Checks every .cvault file without changing anything.' if folder else 'Checks the file without creating any output.') if mode=='Verify' else
+            ('Works in place: each file becomes name.cvault and the original is removed.' if mode=='Encrypt' else 'Works in place: files get their original names back and the .cvault versions are removed.') if folder else
+            'The input file is kept. Existing files are never overwritten.')
+        self.note.set(self.note.get()+' Maximum 64 MiB per file.'+(' No password recovery.' if mode=='Encrypt' else ''))
         for c in self.controls: c.configure(state='disabled' if self.busy else 'normal')
         for c in (self.out_entry,self.out_button): c.configure(state='disabled' if self.busy or self.mode.get()=='Verify' or self.folder() else 'normal')
         self.confirm_entry.configure(state='normal' if not self.busy and self.mode.get()=='Encrypt' else 'disabled')
@@ -139,7 +160,7 @@ class App:
     def suggest_output(self):
         src=self.source.get(); mode=self.mode.get()
         if not src or mode=='Verify': self.destination.set(''); return
-        if self.folder(): self.destination.set('(in place: files inside the folder are replaced)'); return
+        if self.folder(): self.destination.set(''); return
         p=Path(src)
         self.destination.set(str(p.with_name(p.name+'.cvault' if mode=='Encrypt' else 'restored_'+p.name.removesuffix('.cvault'))))
     def browse(self):
@@ -158,7 +179,7 @@ class App:
         if mode=='Encrypt' and (len(pw)<12 or pw!=self.confirm.get()):
             messagebox.showwarning('Password check','Use 12 or more characters and matching confirmation.',parent=self.root); return
         if folder and mode!='Verify' and not messagebox.askyesno('Confirm in-place '+mode.lower(),f'{mode} every file inside\n{src}\nin place? The '+('originals' if mode=='Encrypt' else '.cvault files')+' will be removed after each file succeeds.'+('\n\nIf you forget this password the files cannot be recovered.' if mode=='Encrypt' else ''),icon='warning',parent=self.root): return
-        self.busy=True; self.update_states(); self.status.set(mode+' operation in progress...'); self.progress.start(12)
+        self.busy=True; self.update_states(); self.status_label.configure(style='TLabel'); self.status.set(mode+' operation in progress...'); self.progress.grid(); self.progress.start(12)
         self.password.set(''); self.confirm.set('')
         def worker():
             try:
@@ -176,13 +197,13 @@ class App:
         try: mode,ok,msg=self.queue.get_nowait()
         except Empty: pass
         else:
-            self.busy=False; self.progress.stop(); self.progress.configure(value=0); self.update_states(); self.status.set(msg)
+            self.busy=False; self.progress.stop(); self.progress.grid_remove(); self.update_states(); self.status_label.configure(style='Ok.TLabel' if ok else 'Bad.TLabel'); self.status.set(msg)
             try: self.history.record(mode,ok); self.refresh()
             except Exception: self.status.set(msg+' (History update failed.)')
         self.root.after(100,self.poll)
     def refresh(self):
         rows=self.history.rows(); self.tree.delete(*self.tree.get_children())
-        for row in rows: self.tree.insert('', 'end',values=row)
+        for at,op,result in rows: self.tree.insert('', 'end',values=(at[:19].replace('T',' '),op,result))
         vals=[sum(op==m and result=='Success' for _,op,result in rows) for m in ('Encrypt','Decrypt','Verify')]+[sum(result=='Failed' for _,_,result in rows)]
         for metric,val in zip(self.metrics,vals): metric.configure(text=str(val))
     def clear_history(self):
