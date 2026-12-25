@@ -12,7 +12,7 @@ class History:
             db.execute('CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at TEXT NOT NULL, operation TEXT NOT NULL, result TEXT NOT NULL)')
 
     def record(self, operation, success):
-        if operation not in ('Encrypt', 'Decrypt', 'Verify'):
+        if operation not in ('Encrypt', 'Decrypt', 'Verify', 'Change password'):
             raise ValueError('Unknown operation')
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute('INSERT INTO activity(at,operation,result) VALUES (?,?,?)', (datetime.now(timezone.utc).isoformat(timespec='seconds'), operation, 'Success' if success else 'Failed'))

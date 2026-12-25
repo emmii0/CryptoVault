@@ -1,20 +1,35 @@
+test_change_password (test_vault.VaultTests.test_change_password) ... ok
+test_chunk_boundaries (test_vault.VaultTests.test_chunk_boundaries) ... ok
 test_empty_file (test_vault.VaultTests.test_empty_file) ... ok
+test_file_in_place (test_vault.VaultTests.test_file_in_place) ... ok
+test_file_in_place_refusals_keep_file (test_vault.VaultTests.test_file_in_place_refusals_keep_file) ... ok
+test_folder_never_overwrites (test_vault.VaultTests.test_folder_never_overwrites) ... ok
+test_folder_password_change_resumes (test_vault.VaultTests.test_folder_password_change_resumes) ... ok
+test_folder_rejects_home_and_file (test_vault.VaultTests.test_folder_rejects_home_and_file) ... ok
+test_folder_reports_unfinished_leftovers (test_vault.VaultTests.test_folder_reports_unfinished_leftovers) ... ok
+test_folder_round_trip_in_place (test_vault.VaultTests.test_folder_round_trip_in_place) ... ok
+test_folder_wrong_password_changes_nothing (test_vault.VaultTests.test_folder_wrong_password_changes_nothing) ... ok
 test_history (test_vault.VaultTests.test_history) ... ok
 test_invalid_format (test_vault.VaultTests.test_invalid_format) ... ok
-test_large_file_rejected (test_vault.VaultTests.test_large_file_rejected) ... ok
+test_locked_original_leaves_no_copy (test_vault.VaultTests.test_locked_original_leaves_no_copy) ... ok
+test_moved_missing_or_extra_chunks_rejected (test_vault.VaultTests.test_moved_missing_or_extra_chunks_rejected) ... ok
 test_no_overwrite (test_vault.VaultTests.test_no_overwrite) ... ok
+test_password_change_survives_a_crash (test_vault.VaultTests.test_password_change_survives_a_crash) ... ok
 test_random_salt_nonce (test_vault.VaultTests.test_random_salt_nonce) ... ok
+test_recovery_key (test_vault.VaultTests.test_recovery_key) ... ok
+test_recovery_key_needs_setup_first (test_vault.VaultTests.test_recovery_key_needs_setup_first) ... ok
 test_round_trip (test_vault.VaultTests.test_round_trip) ... ok
 test_same_path (test_vault.VaultTests.test_same_path) ... ok
 test_short_password (test_vault.VaultTests.test_short_password) ... ok
+test_source_changed_while_encrypting (test_vault.VaultTests.test_source_changed_while_encrypting) ... ok
 test_tampered_ciphertext (test_vault.VaultTests.test_tampered_ciphertext) ... ok
 test_tampered_header (test_vault.VaultTests.test_tampered_header) ... ok
+test_vanished_original_keeps_encrypted_file (test_vault.VaultTests.test_vanished_original_keeps_encrypted_file) ... ok
 test_verify_only (test_vault.VaultTests.test_verify_only) ... ok
+test_version_1_file_still_opens (test_vault.VaultTests.test_version_1_file_still_opens) ... ok
 test_wrong_password (test_vault.VaultTests.test_wrong_password) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 4.555s
+Ran 30 tests in 63.183s
 
 OK
-
-GUI smoke test passed: encrypt, decrypt, wrong password, verify, history and theme switching.
